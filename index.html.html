@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sprint Capacity Calculator</title>
+<style>
+  :root{
+    --ink:#1b2430;
+    --ink-soft:#5b6572;
+    --paper:#f7f8fa;
+    --card:#ffffff;
+    --line:#e2e5ea;
+    --accent:#2f6f6b;
+    --accent-soft:#e6f0ef;
+    --warn:#b5542c;
+    --warn-soft:#fbeee7;
+    --mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,'Inter','Segoe UI',sans-serif;
+    padding:32px 20px 60px;
+  }
+  .wrap{max-width:760px;margin:0 auto;}
+  header{margin-bottom:28px;}
+  .eyebrow{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    color:var(--accent);
+    margin-bottom:6px;
+  }
+  h1{font-size:24px;margin:0 0 6px;letter-spacing:-0.01em;}
+  .sub{color:var(--ink-soft);font-size:14px;line-height:1.5;max-width:56ch;}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:24px;
+    margin-bottom:20px;
+  }
+  .card h2{
+    font-size:13px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color:var(--ink-soft);
+    margin:0 0 18px;
+    font-weight:600;
+  }
+
+  .grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px 20px;
+  }
+  .field{display:flex;flex-direction:column;gap:6px;}
+  .field.full{grid-column:1 / -1;}
+  label{font-size:13px;font-weight:600;color:var(--ink);}
+  .hint{font-size:12px;color:var(--ink-soft);margin-top:-2px;}
+  input[type=number]{
+    border:1px solid var(--line);
+    border-radius:7px;
+    padding:9px 11px;
+    font-size:15px;
+    font-family:var(--mono);
+    color:var(--ink);
+    background:var(--paper);
+    width:100%;
+  }
+  input[type=number]:focus{
+    outline:none;
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px var(--accent-soft);
+  }
+  input[type=range]{width:100%;accent-color:var(--accent);}
+  .slider-row{display:flex;align-items:center;gap:12px;}
+  .slider-val{
+    font-family:var(--mono);
+    font-size:14px;
+    font-weight:600;
+    min-width:44px;
+    text-align:right;
+  }
+
+  /* Result card */
+  .result{
+    background:linear-gradient(180deg, #24413f, #1b3230);
+    color:#fff;
+    border:none;
+  }
+  .result h2{color:#a9cac6;}
+  .headline{
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+    margin-bottom:4px;
+  }
+  .headline .num{
+    font-family:var(--mono);
+    font-size:48px;
+    font-weight:700;
+    line-height:1;
+  }
+  .headline .unit{font-size:15px;color:#a9cac6;}
+  .range{font-size:13px;color:#cfe3e0;margin-bottom:18px;}
+
+  .breakdown{
+    display:grid;
+    grid-template-columns:1fr auto;
+    gap:8px 16px;
+    font-family:var(--mono);
+    font-size:13px;
+    border-top:1px solid rgba(255,255,255,0.15);
+    padding-top:16px;
+  }
+  .breakdown .label{color:#a9cac6;}
+  .breakdown .val{text-align:right;}
+  .breakdown .val.strong{color:#fff;font-weight:700;}
+  .breakdown hr{
+    grid-column:1/-1;
+    border:none;
+    border-top:1px solid rgba(255,255,255,0.15);
+    margin:2px 0;
+  }
+
+  .warning{
+    display:none;
+    margin-top:16px;
+    background:var(--warn-soft);
+    color:var(--warn);
+    border-radius:7px;
+    padding:10px 12px;
+    font-size:13px;
+    line-height:1.4;
+  }
+  .warning.show{display:block;}
+
+  footer{
+    text-align:center;
+    font-size:12px;
+    color:var(--ink-soft);
+    margin-top:8px;
+  }
+
+  @media (max-width:520px){
+    .grid{grid-template-columns:1fr;}
+    .headline .num{font-size:38px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="eyebrow">Scrum · Sprint Planning</div>
+    <h1>Sprint Capacity Calculator</h1>
+    <div class="sub">Plug in your team's numbers to get a recommended story-point commitment for the sprint — adjusted for leave, focus time, and your team's own historical velocity.</div>
+  </header>
+
+  <div class="card">
+    <h2>Team &amp; Sprint</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="teamSize">Team size (developers)</label>
+        <input type="number" id="teamSize" min="1" value="5" step="1">
+      </div>
+      <div class="field">
+        <label for="sprintDays">Working days in sprint</label>
+        <input type="number" id="sprintDays" min="1" value="10" step="1">
+        <div class="hint">e.g. 10 for a 2-week sprint</div>
+      </div>
+      <div class="field">
+        <label for="leaveDays">Total leave / OOO days</label>
+        <input type="number" id="leaveDays" min="0" value="3" step="0.5">
+        <div class="hint">Sum across the whole team, this sprint</div>
+      </div>
+      <div class="field">
+        <label for="partTime">Partial allocation loss (person-days)</label>
+        <input type="number" id="partTime" min="0" value="0" step="0.5">
+        <div class="hint">e.g. someone split 50% with another team</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Focus Factor</h2>
+    <div class="field">
+      <label for="focusFactor">Share of a working day spent on sprint work</label>
+      <div class="slider-row">
+        <input type="range" id="focusFactor" min="40" max="100" value="75" step="5">
+        <div class="slider-val"><span id="focusFactorVal">75</span>%</div>
+      </div>
+      <div class="hint">Accounts for meetings, support, context switching. Most teams sit between 60–85%.</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Historical Velocity</h2>
+    <div class="grid">
+      <div class="field">
+        <label for="avgVelocity">Average story points completed / sprint</label>
+        <input type="number" id="avgVelocity" min="0" value="30" step="1">
+        <div class="hint">Average of last 3–6 sprints</div>
+      </div>
+      <div class="field">
+        <label for="avgCapacity">Average net capacity in those sprints (person-days)</label>
+        <input type="number" id="avgCapacity" min="0.1" value="38" step="0.5">
+        <div class="hint">Same calc as above, for those past sprints</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Buffer</h2>
+    <div class="field">
+      <label for="buffer">Slack to hold back</label>
+      <div class="slider-row">
+        <input type="range" id="buffer" min="0" max="30" value="10" step="5">
+        <div class="slider-val"><span id="bufferVal">10</span>%</div>
+      </div>
+      <div class="hint">Room for the unplanned. 10–20% is typical.</div>
+    </div>
+  </div>
+
+  <div class="card result">
+    <h2>Recommended Commitment</h2>
+    <div class="headline">
+      <div class="num" id="pointsOut">0</div>
+      <div class="unit">story points</div>
+    </div>
+    <div class="range" id="rangeOut"></div>
+
+    <div class="breakdown">
+      <div class="label">Raw capacity</div><div class="val" id="rawOut">–</div>
+      <div class="label">− Leave &amp; partial allocation</div><div class="val" id="leaveOut">–</div>
+      <div class="label">× Focus factor</div><div class="val" id="focusOut">–</div>
+      <hr>
+      <div class="label">Net capacity (person-days)</div><div class="val strong" id="netOut">–</div>
+      <div class="label">Velocity rate (points / person-day)</div><div class="val" id="rateOut">–</div>
+      <hr>
+      <div class="label">Before buffer</div><div class="val" id="preBufferOut">–</div>
+      <div class="label">− Buffer</div><div class="val strong" id="pointsOut2">–</div>
+    </div>
+
+    <div class="warning" id="lowFocusWarning">
+      Focus factor below 55% usually signals a team drowning in interrupts, not just meetings — worth raising in retro.
+    </div>
+  </div>
+
+  <footer>Formula: Net capacity = (Team days − Leave − Partial loss) × Focus factor · Commitment = Net capacity × (Avg velocity ÷ Avg past net capacity) × (1 − buffer)</footer>
+
+</div>
+
+<script>
+function fmt(n, d=1){
+  if(!isFinite(n)) return '–';
+  return n.toLocaleString(undefined, {minimumFractionDigits:0, maximumFractionDigits:d});
+}
+
+function calculate(){
+  const teamSize = parseFloat(document.getElementById('teamSize').value) || 0;
+  const sprintDays = parseFloat(document.getElementById('sprintDays').value) || 0;
+  const leaveDays = parseFloat(document.getElementById('leaveDays').value) || 0;
+  const partTime = parseFloat(document.getElementById('partTime').value) || 0;
+  const focusFactor = parseFloat(document.getElementById('focusFactor').value) / 100;
+  const avgVelocity = parseFloat(document.getElementById('avgVelocity').value) || 0;
+  const avgCapacity = parseFloat(document.getElementById('avgCapacity').value) || 0.0001;
+  const buffer = parseFloat(document.getElementById('buffer').value) / 100;
+
+  document.getElementById('focusFactorVal').textContent = Math.round(focusFactor*100);
+  document.getElementById('bufferVal').textContent = Math.round(buffer*100);
+
+  const raw = teamSize * sprintDays;
+  const afterLeave = Math.max(raw - leaveDays - partTime, 0);
+  const net = afterLeave * focusFactor;
+  const rate = avgVelocity / avgCapacity;
+  const preBuffer = net * rate;
+  const finalPoints = preBuffer * (1 - buffer);
+
+  document.getElementById('rawOut').textContent = `${fmt(raw)} person-days`;
+  document.getElementById('leaveOut').textContent = `${fmt(afterLeave)} person-days`;
+  document.getElementById('focusOut').textContent = `${Math.round(focusFactor*100)}%`;
+  document.getElementById('netOut').textContent = `${fmt(net)} person-days`;
+  document.getElementById('rateOut').textContent = `${fmt(rate, 2)}`;
+  document.getElementById('preBufferOut').textContent = `${fmt(preBuffer)} pts`;
+  document.getElementById('pointsOut2').textContent = `${fmt(finalPoints)} pts`;
+
+  document.getElementById('pointsOut').textContent = fmt(finalPoints, 0);
+  const low = Math.floor(finalPoints * 0.9);
+  const high = Math.ceil(finalPoints * 1.05);
+  document.getElementById('rangeOut').textContent = `Reasonable range: ${low}–${high} points`;
+
+  const warn = document.getElementById('lowFocusWarning');
+  if(focusFactor < 0.55){ warn.classList.add('show'); } else { warn.classList.remove('show'); }
+}
+
+document.querySelectorAll('input').forEach(el => el.addEventListener('input', calculate));
+calculate();
+</script>
+</body>
+</html>
